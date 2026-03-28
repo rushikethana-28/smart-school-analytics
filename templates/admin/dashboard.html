@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>📊 Admin Dashboard</h1>
+  <p>Welcome back, {{ session.name }}! Here's what's happening today.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid fade-up">
+  <div class="stat-card">
+    <div class="stat-icon blue">👨‍🎓</div>
+    <div>
+      <div class="stat-val">{{ total_students }}</div>
+      <div class="stat-lbl">Total Students</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">👨‍🏫</div>
+    <div>
+      <div class="stat-val">{{ total_teachers }}</div>
+      <div class="stat-lbl">Total Teachers</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow">📚</div>
+    <div>
+      <div class="stat-val">{{ total_subjects }}</div>
+      <div class="stat-lbl">Subjects</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red">⚠️</div>
+    <div>
+      <div class="stat-val">{{ at_risk }}</div>
+      <div class="stat-lbl">At Risk Students</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="charts-grid fade-up">
+  <div class="chart-card">
+    <div class="card-title">📊 Student Attendance Overview</div>
+    <canvas id="attendanceChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-title">🎯 Student Performance Overview</div>
+    <canvas id="performanceChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-title">🤖 AI Dropout Risk Analysis</div>
+    <canvas id="riskChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-title">📢 Recent Announcements</div>
+    {% if announcements %}
+      {% for a in announcements %}
+      <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+        <div style="font-weight:600; font-size:0.88rem;">{{ a.title }}</div>
+        <div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">
+          {{ a.content[:80] }}{% if a.content|length > 80 %}...{% endif %}
+        </div>
+        <div style="font-size:0.7rem; color:var(--muted); margin-top:4px;">
+          {{ a.date.strftime('%d %b %Y') }}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--muted); font-size:0.85rem;">No announcements yet.</p>
+    {% endif %}
+    <a href="/admin/announcement" class="btn btn-outline" style="margin-top:14px; font-size:0.8rem;">
+      + Add Announcement
+    </a>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card fade-up">
+  <div class="card-title">⚡ Quick Actions</div>
+  <div style="display:flex; gap:12px; flex-wrap:wrap;">
+    <a href="/admin/add_student" class="btn btn-primary">➕ Add Student</a>
+    <a href="/admin/add_teacher" class="btn btn-success">👨‍🏫 Add Teacher</a>
+    <a href="/admin/students" class="btn btn-outline">👨‍🎓 View All Students</a>
+    <a href="/admin/reports" class="btn btn-outline">📈 View Reports</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Attendance Chart
+  fetch('/api/attendance_data')
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('attendanceChart'), {
+        type: 'bar',
+        data: {
+          labels: data.labels,
+          datasets: [{
+            label: 'Attendance %',
+            data: data.data,
+            backgroundColor: data.data.map(v =>
+              v < 60 ? 'rgba(248,81,73,0.5)' :
+              v < 75 ? 'rgba(210,153,34,0.5)' :
+              'rgba(63,185,80,0.5)'
+            ),
+            borderColor: data.data.map(v =>
+              v < 60 ? '#f85149' : v < 75 ? '#d29922' : '#3fb950'
+            ),
+            borderWidth: 2,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: 'rgba(230,237,243,.5)', font:{size:11} }, grid: { color: 'rgba(255,255,255,.05)' } },
+            y: { max: 100, ticks: { color: 'rgba(230,237,243,.5)', font:{size:11} }, grid: { color: 'rgba(255,255,255,.05)' } }
+          }
+        }
+      });
+    });
+
+  // Performance Chart
+  fetch('/api/performance_data')
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('performanceChart'), {
+        type: 'line',
+        data: {
+          labels: data.labels,
+          datasets: [{
+            label: 'Avg Marks %',
+            data: data.data,
+            borderColor: '#4f9cf9',
+            backgroundColor: 'rgba(79,156,249,0.1)',
+            borderWidth: 2.5,
+            pointBackgroundColor: '#4f9cf9',
+            pointRadius: 5,
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: 'rgba(230,237,243,.5)', font:{size:11} }, grid: { color: 'rgba(255,255,255,.05)' } },
+            y: { max: 100, ticks: { color: 'rgba(230,237,243,.5)', font:{size:11} }, grid: { color: 'rgba(255,255,255,.05)' } }
+          }
+        }
+      });
+    });
+
+  // Risk Chart
+  fetch('/api/risk_data')
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('riskChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+          datasets: [{
+            data: [data.high, data.medium, data.low],
+            backgroundColor: [
+              'rgba(248,81,73,0.7)',
+              'rgba(210,153,34,0.7)',
+              'rgba(63,185,80,0.7)'
+            ],
+            borderColor: ['#f85149', '#d29922', '#3fb950'],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              labels: { color: 'rgba(230,237,243,.7)', font:{size:11} }
+            }
+          }
+        }
+      });
+    });
+</script>
+{% endblock %}

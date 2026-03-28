@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}Students — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>👨‍🎓 All Students</h1>
+  <p>View performance, attendance and AI dropout risk for all students.</p>
+</div>
+
+<!-- Summary Stats -->
+<div class="stats-grid fade-up">
+  <div class="stat-card">
+    <div class="stat-icon blue">👨‍🎓</div>
+    <div>
+      <div class="stat-val">{{ student_data|length }}</div>
+      <div class="stat-lbl">Total Students</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon red">⚠️</div>
+    <div>
+      <div class="stat-val">
+        {{ student_data|selectattr('risk_class','equalto','danger')|list|length }}
+      </div>
+      <div class="stat-lbl">High Risk</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow">🔶</div>
+    <div>
+      <div class="stat-val">
+        {{ student_data|selectattr('risk_class','equalto','warning')|list|length }}
+      </div>
+      <div class="stat-lbl">Medium Risk</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">✅</div>
+    <div>
+      <div class="stat-val">
+        {{ student_data|selectattr('risk_class','equalto','success')|list|length }}
+      </div>
+      <div class="stat-lbl">Low Risk</div>
+    </div>
+  </div>
+</div>
+
+<!-- Students Table -->
+<div class="card fade-up">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+    <div class="card-title" style="margin-bottom:0;">📋 Student List</div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input type="text" id="searchInput" placeholder="🔍 Search student..."
+        onkeyup="filterTable()"
+        style="background:rgba(255,255,255,.05); border:1px solid var(--border);
+               border-radius:10px; padding:8px 14px; color:var(--text);
+               font-family:'DM Sans',sans-serif; font-size:0.85rem; outline:none; width:200px;"/>
+      <a href="/admin/add_student" class="btn btn-primary">➕ Add Student</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="studentTable">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Roll No</th>
+          <th>Class</th>
+          <th>Attendance</th>
+          <th>Avg Marks</th>
+          <th>AI Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in student_data %}
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:32px; height:32px; border-radius:50%;
+                          background:linear-gradient(135deg,#4f9cf9,#7c3aed);
+                          display:flex; align-items:center; justify-content:center;
+                          font-family:'Syne',sans-serif; font-weight:700; font-size:0.8rem; flex-shrink:0;">
+                {{ item.student.user.name[0].upper() }}
+              </div>
+              <div>
+                <div style="font-weight:500; font-size:0.88rem;">{{ item.student.user.name }}</div>
+                <div style="font-size:0.72rem; color:var(--muted);">{{ item.student.user.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ item.student.roll_no }}</td>
+          <td>Class {{ item.student.class_name }} — {{ item.student.section }}</td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="flex:1; height:6px; background:rgba(255,255,255,.08); border-radius:3px; min-width:60px;">
+                <div style="width:{{ item.attendance }}%; height:100%; border-radius:3px;
+                  background:{% if item.attendance < 60 %}#f85149{% elif item.attendance < 75 %}#d29922{% else %}#3fb950{% endif %};"></div>
+              </div>
+              <span style="font-size:0.82rem; font-weight:600;">{{ item.attendance }}%</span>
+            </div>
+          </td>
+          <td>
+            <span style="font-weight:600; color:{% if item.avg_marks < 35 %}#f85149{% elif item.avg_marks < 60 %}#d29922{% else %}#3fb950{% endif %}">
+              {{ item.avg_marks }}%
+            </span>
+          </td>
+          <td>
+            <span class="badge badge-{{ item.risk_class }}">{{ item.risk }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filterTable() {
+    const input  = document.getElementById('searchInput').value.toLowerCase();
+    const rows   = document.querySelectorAll('#studentTable tbody tr');
+    rows.forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(input) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

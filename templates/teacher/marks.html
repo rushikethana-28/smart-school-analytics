@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Enter Marks — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>📝 Enter Marks</h1>
+  <p>Add exam marks for students.</p>
+</div>
+
+<div style="max-width:600px;" class="fade-up">
+  <div class="card">
+    <div class="card-title">📝 Marks Entry</div>
+
+    <form method="POST" action="/teacher/marks">
+
+      <div class="form-group">
+        <label>Select Student *</label>
+        <select name="student_id" required>
+          <option value="">Choose Student</option>
+          {% for s in students %}
+          <option value="{{ s.id }}">{{ s.user.name }} ({{ s.roll_no }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label>Subject *</label>
+          <select name="subject" required>
+            <option value="">Select Subject</option>
+            <option value="Mathematics">Mathematics</option>
+            <option value="Science">Science</option>
+            <option value="English">English</option>
+            <option value="Telugu">Telugu</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Social">Social Studies</option>
+            <option value="Computer Science">Computer Science</option>
+            <option value="Physics">Physics</option>
+            <option value="Chemistry">Chemistry</option>
+            <option value="Biology">Biology</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Exam Type *</label>
+          <select name="exam_type" required>
+            <option value="">Select Type</option>
+            <option value="Unit Test">Unit Test</option>
+            <option value="Midterm">Midterm</option>
+            <option value="Final">Final Exam</option>
+            <option value="Assignment">Assignment</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label>Marks Obtained *</label>
+          <input type="number" name="marks" min="0" max="100"
+                 placeholder="e.g. 85" required/>
+        </div>
+        <div class="form-group">
+          <label>Maximum Marks *</label>
+          <input type="number" name="max_marks" min="1"
+                 placeholder="e.g. 100" value="100" required/>
+        </div>
+      </div>
+
+      <!-- Live percentage preview -->
+      <div id="preview" style="display:none; margin-bottom:16px;
+           background:rgba(79,156,249,.08); border:1px solid rgba(79,156,249,.2);
+           border-radius:10px; padding:12px 16px; font-size:0.85rem;">
+        📊 Percentage: <strong id="pctVal">—</strong>
+        &nbsp;&nbsp; Grade: <strong id="gradeVal">—</strong>
+      </div>
+
+      <div style="display:flex; gap:12px;">
+        <button type="submit" class="btn btn-primary">💾 Save Marks</button>
+        <a href="/teacher/dashboard" class="btn btn-outline">← Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const marksInput    = document.querySelector('input[name="marks"]');
+  const maxInput      = document.querySelector('input[name="max_marks"]');
+  const preview       = document.getElementById('preview');
+  const pctVal        = document.getElementById('pctVal');
+  const gradeVal      = document.getElementById('gradeVal');
+
+  function updatePreview() {
+    const m   = parseFloat(marksInput.value);
+    const max = parseFloat(maxInput.value);
+    if (m >= 0 && max > 0) {
+      const pct = (m / max * 100).toFixed(1);
+      let grade = 'F';
+      if      (pct >= 90) grade = 'A+';
+      else if (pct >= 75) grade = 'A';
+      else if (pct >= 60) grade = 'B';
+      else if (pct >= 50) grade = 'C';
+      else if (pct >= 35) grade = 'D';
+      pctVal.textContent   = pct + '%';
+      gradeVal.textContent = grade;
+      preview.style.display = 'block';
+    }
+  }
+
+  marksInput.addEventListener('input', updatePreview);
+  maxInput.addEventListener('input', updatePreview);
+</script>
+{% endblock %}

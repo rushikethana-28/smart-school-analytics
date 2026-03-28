@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}Teacher Dashboard — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>👨‍🏫 Teacher Dashboard</h1>
+  <p>Welcome back, {{ session.name }}! Manage attendance and marks here.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid fade-up">
+  <div class="stat-card">
+    <div class="stat-icon blue">👨‍🎓</div>
+    <div>
+      <div class="stat-val">{{ students|length }}</div>
+      <div class="stat-lbl">Total Students</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">📚</div>
+    <div>
+      <div class="stat-val">{{ teacher.subject }}</div>
+      <div class="stat-lbl">Your Subject</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon yellow">📢</div>
+    <div>
+      <div class="stat-val">{{ announcements|length }}</div>
+      <div class="stat-lbl">Announcements</div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card fade-up" style="margin-bottom:20px;">
+  <div class="card-title">⚡ Quick Actions</div>
+  <div style="display:flex; gap:12px; flex-wrap:wrap;">
+    <a href="/teacher/attendance" class="btn btn-primary">✅ Mark Attendance</a>
+    <a href="/teacher/marks" class="btn btn-success">📝 Enter Marks</a>
+  </div>
+</div>
+
+<!-- Students Overview -->
+<div class="card fade-up" style="margin-bottom:20px;">
+  <div class="card-title">👨‍🎓 Students Overview</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Roll No</th>
+          <th>Class</th>
+          <th>Phone</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:30px; height:30px; border-radius:50%;
+                          background:linear-gradient(135deg,#4f9cf9,#7c3aed);
+                          display:flex; align-items:center; justify-content:center;
+                          font-family:'Syne',sans-serif; font-weight:700; font-size:0.78rem;">
+                {{ s.user.name[0].upper() }}
+              </div>
+              {{ s.user.name }}
+            </div>
+          </td>
+          <td>{{ s.roll_no }}</td>
+          <td>Class {{ s.class_name }} — {{ s.section }}</td>
+          <td>{{ s.phone or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Announcements -->
+<div class="card fade-up">
+  <div class="card-title">📢 Recent Announcements</div>
+  {% if announcements %}
+    {% for a in announcements %}
+    <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+      <div style="font-weight:600; font-size:0.88rem;">{{ a.title }}</div>
+      <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">{{ a.content }}</div>
+      <div style="font-size:0.7rem; color:var(--muted); margin-top:4px;">
+        {{ a.date.strftime('%d %b %Y') }}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p style="color:var(--muted); font-size:0.85rem;">No announcements yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

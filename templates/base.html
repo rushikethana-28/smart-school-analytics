@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Smart School Analytics{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:       #0d1117;
+      --sidebar:  #161b22;
+      --card:     rgba(255,255,255,0.05);
+      --border:   rgba(255,255,255,0.08);
+      --accent:   #4f9cf9;
+      --green:    #3fb950;
+      --yellow:   #d29922;
+      --red:      #f85149;
+      --text:     #e6edf3;
+      --muted:    rgba(230,237,243,0.45);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px;
+      min-height: 100vh;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0;
+      z-index: 100;
+    }
+
+    .sidebar-logo {
+      padding: 24px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-logo h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.3;
+    }
+
+    .sidebar-logo p {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .sidebar-user {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700; font-size: 0.85rem;
+      color: white; flex-shrink: 0;
+    }
+
+    .user-info .name { font-size: 0.85rem; font-weight: 500; }
+    .user-info .role {
+      font-size: 0.72rem; color: var(--muted);
+      text-transform: capitalize;
+    }
+
+    .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+
+    .nav-section {
+      padding: 8px 20px 4px;
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      transition: background .2s, color .2s;
+      border-left: 3px solid transparent;
+    }
+
+    .nav-link:hover { background: rgba(255,255,255,.04); color: var(--text); }
+    .nav-link.active { background: rgba(79,156,249,.08); color: var(--accent); border-left-color: var(--accent); }
+    .nav-link .icon { font-size: 1rem; width: 20px; text-align: center; }
+
+    .sidebar-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-logout {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--red);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: opacity .2s;
+    }
+
+    .btn-logout:hover { opacity: 0.7; }
+
+    /* ── Main content ── */
+    .main {
+      margin-left: 240px;
+      flex: 1;
+      padding: 32px;
+      min-height: 100vh;
+    }
+
+    .page-header {
+      margin-bottom: 28px;
+    }
+
+    .page-header h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+    }
+
+    .page-header p { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 16px;
+    }
+
+    /* ── Stats grid ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: transform .2s, border-color .2s;
+    }
+
+    .stat-card:hover { transform: translateY(-3px); border-color: rgba(79,156,249,.3); }
+
+    .stat-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .stat-icon.blue   { background: rgba(79,156,249,.15); }
+    .stat-icon.green  { background: rgba(63,185,80,.15); }
+    .stat-icon.yellow { background: rgba(210,153,34,.15); }
+    .stat-icon.red    { background: rgba(248,81,73,.15); }
+
+    .stat-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 12px 14px;
+      font-size: 0.85rem;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    .badge-success { background: rgba(63,185,80,.15); color: var(--green); }
+    .badge-warning { background: rgba(210,153,34,.15); color: var(--yellow); }
+    .badge-danger  { background: rgba(248,81,73,.15);  color: var(--red); }
+    .badge-info    { background: rgba(79,156,249,.15); color: var(--accent); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-decoration: none;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: #0d1117; }
+    .btn-primary:hover { box-shadow: 0 6px 20px rgba(79,156,249,.3); }
+    .btn-success { background: var(--green); color: #0d1117; }
+    .btn-danger  { background: var(--red); color: white; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 18px; }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(255,255,255,.05);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color .3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .form-group select option { background: #161b22; }
+
+    /* ── Charts grid ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    .chart-card canvas { max-height: 220px; }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 0.85rem;
+    }
+
+    .alert-danger { background: rgba(248,81,73,.1); border: 1px solid rgba(248,81,73,.2); color: var(--red); }
+    .alert-success { background: rgba(63,185,80,.1); border: 1px solid rgba(63,185,80,.2); color: var(--green); }
+
+    /* ── Animations ── */
+    @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+    .fade-up { animation: fadeUp .5s ease both; }
+
+    /* ── Responsive ── */
+    @media(max-width:768px) {
+      .sidebar { width: 100%; min-height: auto; position: relative; }
+      .main { margin-left: 0; padding: 16px; }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <h2>🏫 Smart School Analytics</h2>
+      <p>Powered by AI & Data</p>
+    </div>
+
+    {% if session.name %}
+    <div class="sidebar-user">
+      <div class="avatar">{{ session.name[0].upper() }}</div>
+      <div class="user-info">
+        <div class="name">{{ session.name }}</div>
+        <div class="role">{{ session.role }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <nav class="sidebar-nav">
+      {% if session.role == 'admin' %}
+        <div class="nav-section">Main</div>
+        <a href="/admin/dashboard" class="nav-link {% if request.path == '/admin/dashboard' %}active{% endif %}">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="/admin/students" class="nav-link {% if request.path == '/admin/students' %}active{% endif %}">
+          <span class="icon">👨‍🎓</span> Students
+        </a>
+        <a href="/admin/reports" class="nav-link {% if request.path == '/admin/reports' %}active{% endif %}">
+          <span class="icon">📈</span> Reports
+        </a>
+        <div class="nav-section">Manage</div>
+        <a href="/admin/add_student" class="nav-link {% if request.path == '/admin/add_student' %}active{% endif %}">
+          <span class="icon">➕</span> Add Student
+        </a>
+        <a href="/admin/add_teacher" class="nav-link {% if request.path == '/admin/add_teacher' %}active{% endif %}">
+          <span class="icon">👨‍🏫</span> Add Teacher
+        </a>
+        <a href="/admin/announcement" class="nav-link {% if request.path == '/admin/announcement' %}active{% endif %}">
+          <span class="icon">📢</span> Announcement
+        </a>
+
+      {% elif session.role == 'teacher' %}
+        <div class="nav-section">Main</div>
+        <a href="/teacher/dashboard" class="nav-link {% if request.path == '/teacher/dashboard' %}active{% endif %}">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="/teacher/attendance" class="nav-link {% if request.path == '/teacher/attendance' %}active{% endif %}">
+          <span class="icon">✅</span> Attendance
+        </a>
+        <a href="/teacher/marks" class="nav-link {% if request.path == '/teacher/marks' %}active{% endif %}">
+          <span class="icon">📝</span> Enter Marks
+        </a>
+
+      {% elif session.role == 'student' %}
+        <div class="nav-section">Main</div>
+        <a href="/student/dashboard" class="nav-link {% if request.path == '/student/dashboard' %}active{% endif %}">
+          <span class="icon">📊</span> My Dashboard
+        </a>
+      {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+      <a href="/logout" class="btn-logout">
+        <span>🚪</span> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

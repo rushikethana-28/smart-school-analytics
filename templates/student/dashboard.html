@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Dashboard — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>👨‍🎓 My Dashboard</h1>
+  <p>Welcome back, {{ session.name }}! Here's your academic overview.</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid fade-up">
+  <div class="stat-card">
+    <div class="stat-icon blue">📅</div>
+    <div>
+      <div class="stat-val">{{ attendance }}%</div>
+      <div class="stat-lbl">Attendance</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon green">📊</div>
+    <div>
+      <div class="stat-val">{{ avg_marks }}%</div>
+      <div class="stat-lbl">Average Marks</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon {% if risk_class == 'danger' %}red{% elif risk_class == 'warning' %}yellow{% else %}green{% endif %}">
+      🤖
+    </div>
+    <div>
+      <div class="stat-val" style="font-size:1.2rem;">{{ risk }}</div>
+      <div class="stat-lbl">AI Risk Level</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon blue">🎓</div>
+    <div>
+      <div class="stat-val">
+        {% if avg_marks >= 90 %}A+
+        {% elif avg_marks >= 75 %}A
+        {% elif avg_marks >= 60 %}B
+        {% elif avg_marks >= 50 %}C
+        {% elif avg_marks >= 35 %}D
+        {% else %}F{% endif %}
+      </div>
+      <div class="stat-lbl">Overall Grade</div>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Alert -->
+{% if attendance < 75 %}
+<div class="alert alert-danger fade-up">
+  ⚠️ Your attendance is {{ attendance }}% — below 75%! Please attend classes regularly to avoid academic issues.
+</div>
+{% endif %}
+
+<!-- Risk Alert -->
+{% if risk_class == 'danger' %}
+<div class="alert alert-danger fade-up">
+  🤖 AI Alert: You are at <strong>High Risk</strong> of dropout. Please contact your teacher or counsellor immediately.
+</div>
+{% elif risk_class == 'warning' %}
+<div style="background:rgba(210,153,34,.1); border:1px solid rgba(210,153,34,.2);
+            color:#d29922; border-radius:10px; padding:12px 16px;
+            margin-bottom:20px; font-size:0.85rem;" class="fade-up">
+  🤖 AI Alert: You are at <strong>Medium Risk</strong>. Focus on improving attendance and marks.
+</div>
+{% endif %}
+
+<!-- Charts -->
+<div class="charts-grid fade-up">
+  <div class="chart-card">
+    <div class="card-title">📚 Subject-wise Performance</div>
+    <canvas id="subjectChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-title">📅 Attendance Overview</div>
+    <canvas id="attendanceChart"></canvas>
+  </div>
+</div>
+
+<!-- Marks Table -->
+<div class="card fade-up" style="margin-top:20px;">
+  <div class="card-title">📝 My Marks</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Subject</th>
+          <th>Exam Type</th>
+          <th>Marks</th>
+          <th>Max Marks</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in marks %}
+        <tr>
+          <td style="font-weight:500;">{{ m.subject }}</td>
+          <td>{{ m.exam_type }}</td>
+          <td>{{ m.marks }}</td>
+          <td>{{ m.max_marks }}</td>
+          <td>
+            {% set pct = (m.marks / m.max_marks * 100)|round(1) %}
+            <span style="color:{% if pct < 35 %}#f85149{% elif pct < 60 %}#d29922{% else %}#3fb950{% endif %}; font-weight:600;">
+              {{ pct }}%
+            </span>
+          </td>
+          <td>
+            {% if pct >= 90 %}<span class="badge badge-success">A+</span>
+            {% elif pct >= 75 %}<span class="badge badge-success">A</span>
+            {% elif pct >= 60 %}<span class="badge badge-info">B</span>
+            {% elif pct >= 50 %}<span class="badge badge-warning">C</span>
+            {% elif pct >= 35 %}<span class="badge badge-warning">D</span>
+            {% else %}<span class="badge badge-danger">F</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Announcements -->
+<div class="card fade-up" style="margin-top:20px;">
+  <div class="card-title">📢 Announcements</div>
+  {% if announcements %}
+    {% for a in announcements %}
+    <div style="padding:12px 0; border-bottom:1px solid var(--border);">
+      <div style="font-weight:600; font-size:0.88rem;">{{ a.title }}</div>
+      <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">{{ a.content }}</div>
+      <div style="font-size:0.7rem; color:var(--muted); margin-top:4px;">
+        {{ a.date.strftime('%d %b %Y') }}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p style="color:var(--muted); font-size:0.85rem;">No announcements yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Subject chart
+  const subjects = {{ subject_avgs | tojson }};
+  new Chart(document.getElementById('subjectChart'), {
+    type: 'bar',
+    data: {
+      labels: subjects.map(s => s.subject),
+      datasets: [{
+        data: subjects.map(s => s.avg),
+        backgroundColor: subjects.map(s =>
+          s.avg < 35 ? 'rgba(248,81,73,0.5)' :
+          s.avg < 60 ? 'rgba(210,153,34,0.5)' :
+          'rgba(63,185,80,0.5)'
+        ),
+        borderColor: subjects.map(s =>
+          s.avg < 35 ? '#f85149' :
+          s.avg < 60 ? '#d29922' : '#3fb950'
+        ),
+        borderWidth: 2,
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: 'rgba(230,237,243,.5)', font:{size:10} }, grid: { color: 'rgba(255,255,255,.05)' } },
+        y: { max: 100, ticks: { color: 'rgba(230,237,243,.5)' }, grid: { color: 'rgba(255,255,255,.05)' } }
+      }
+    }
+  });
+
+  // Attendance chart
+  new Chart(document.getElementById('attendanceChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Present', 'Absent'],
+      datasets: [{
+        data: [{{ attendance }}, {{ 100 - attendance }}],
+        backgroundColor: ['rgba(63,185,80,0.7)', 'rgba(248,81,73,0.7)'],
+        borderColor: ['#3fb950', '#f85149'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { labels: { color: 'rgba(230,237,243,.7)', font:{size:11} } }
+      }
+    }
+  });
+</script>
+{% endblock %}

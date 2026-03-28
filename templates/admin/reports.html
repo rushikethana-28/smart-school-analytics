@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>📈 Analytics Reports</h1>
+  <p>AI-powered insights and auto-generated reports for all students.</p>
+</div>
+
+<!-- Print Button -->
+<div style="margin-bottom:20px;" class="fade-up">
+  <button onclick="window.print()" class="btn btn-primary">🖨️ Print Report</button>
+</div>
+
+<!-- Report Table -->
+<div class="card fade-up">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+    <div class="card-title" style="margin-bottom:0;">📋 Full Student Report</div>
+    <input type="text" id="searchInput" placeholder="🔍 Search..."
+      onkeyup="filterTable()"
+      style="background:rgba(255,255,255,.05); border:1px solid var(--border);
+             border-radius:10px; padding:8px 14px; color:var(--text);
+             font-family:'DM Sans',sans-serif; font-size:0.85rem; outline:none; width:200px;"/>
+  </div>
+
+  <div class="table-wrap">
+    <table id="reportTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student Name</th>
+          <th>Roll No</th>
+          <th>Class</th>
+          <th>Attendance %</th>
+          <th>Avg Marks %</th>
+          <th>Grade</th>
+          <th>AI Risk</th>
+          <th>Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in report_data %}
+        <tr>
+          <td style="color:var(--muted);">{{ loop.index }}</td>
+          <td style="font-weight:500;">{{ item.name }}</td>
+          <td>{{ item.roll_no }}</td>
+          <td>{{ item.class_name }} — {{ item.section }}</td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div style="flex:1; height:5px; background:rgba(255,255,255,.08); border-radius:3px; min-width:50px;">
+                <div style="width:{{ item.attendance }}%; height:100%; border-radius:3px;
+                  background:{% if item.attendance < 60 %}#f85149{% elif item.attendance < 75 %}#d29922{% else %}#3fb950{% endif %};"></div>
+              </div>
+              <span style="font-size:0.82rem;">{{ item.attendance }}%</span>
+            </div>
+          </td>
+          <td style="font-weight:600; color:{% if item.avg_marks < 35 %}#f85149{% elif item.avg_marks < 60 %}#d29922{% else %}#3fb950{% endif %}">
+            {{ item.avg_marks }}%
+          </td>
+          <td>
+            {% if item.avg_marks >= 90 %}
+              <span class="badge badge-success">A+</span>
+            {% elif item.avg_marks >= 75 %}
+              <span class="badge badge-success">A</span>
+            {% elif item.avg_marks >= 60 %}
+              <span class="badge badge-info">B</span>
+            {% elif item.avg_marks >= 50 %}
+              <span class="badge badge-warning">C</span>
+            {% elif item.avg_marks >= 35 %}
+              <span class="badge badge-warning">D</span>
+            {% else %}
+              <span class="badge badge-danger">F</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge badge-{{ item.risk_class }}">{{ item.risk }}</span>
+          </td>
+          <td style="font-size:0.78rem; color:var(--muted);">
+            {% if item.risk_class == 'danger' %}
+              ⚠️ Immediate counselling needed
+            {% elif item.risk_class == 'warning' %}
+              📌 Monitor closely
+            {% else %}
+              ✅ Performing well
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Summary -->
+<div class="charts-grid fade-up" style="margin-top:20px;">
+  <div class="chart-card">
+    <div class="card-title">📊 Grade Distribution</div>
+    <canvas id="gradeChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <div class="card-title">🤖 AI Risk Summary</div>
+    <canvas id="riskChart"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filterTable() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const rows  = document.querySelectorAll('#reportTable tbody tr');
+    rows.forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(input) ? '' : 'none';
+    });
+  }
+
+  // Grade chart
+  const grades = { 'A+':0, 'A':0, 'B':0, 'C':0, 'D':0, 'F':0 };
+  document.querySelectorAll('#reportTable tbody tr').forEach(row => {
+    const grade = row.cells[6].textContent.trim();
+    if (grades[grade] !== undefined) grades[grade]++;
+  });
+
+  new Chart(document.getElementById('gradeChart'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(grades),
+      datasets: [{
+        data: Object.values(grades),
+        backgroundColor: [
+          'rgba(63,185,80,0.6)', 'rgba(63,185,80,0.5)',
+          'rgba(79,156,249,0.6)', 'rgba(210,153,34,0.6)',
+          'rgba(210,153,34,0.5)', 'rgba(248,81,73,0.6)'
+        ],
+        borderColor: ['#3fb950','#3fb950','#4f9cf9','#d29922','#d29922','#f85149'],
+        borderWidth: 2, borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: 'rgba(230,237,243,.5)' }, grid: { color: 'rgba(255,255,255,.05)' } },
+        y: { ticks: { color: 'rgba(230,237,243,.5)', stepSize: 1 }, grid: { color: 'rgba(255,255,255,.05)' } }
+      }
+    }
+  });
+
+  // Risk chart
+  fetch('/api/risk_data')
+    .then(r => r.json())
+    .then(data => {
+      new Chart(document.getElementById('riskChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['High Risk', 'Medium Risk', 'Low Risk'],
+          datasets: [{
+            data: [data.high, data.medium, data.low],
+            backgroundColor: ['rgba(248,81,73,0.7)','rgba(210,153,34,0.7)','rgba(63,185,80,0.7)'],
+            borderColor: ['#f85149','#d29922','#3fb950'],
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { labels: { color: 'rgba(230,237,243,.7)', font:{size:11} } } }
+        }
+      });
+    });
+</script>
+{% endblock %}

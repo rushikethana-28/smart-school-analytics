@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Student — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>➕ Add New Student</h1>
+  <p>Fill in the details below to register a new student.</p>
+</div>
+
+<div style="max-width:600px;" class="fade-up">
+  <div class="card">
+    <div class="card-title">👨‍🎓 Student Information</div>
+
+    <form method="POST" action="/admin/add_student">
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" name="name" placeholder="e.g. Arjun Sharma" required/>
+        </div>
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" name="email" placeholder="e.g. arjun@school.com" required/>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" name="password" placeholder="Set login password" required/>
+        </div>
+        <div class="form-group">
+          <label>Roll Number *</label>
+          <input type="text" name="roll_no" placeholder="e.g. S006" required/>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;">
+        <div class="form-group">
+          <label>Class *</label>
+          <select name="class_name" required>
+            <option value="">Select Class</option>
+            {% for i in range(1, 13) %}
+            <option value="{{ i }}">Class {{ i }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Section *</label>
+          <select name="section" required>
+            <option value="">Select</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="text" name="phone" placeholder="e.g. 9876543210"/>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:12px; margin-top:8px;">
+        <button type="submit" class="btn btn-primary">✅ Add Student</button>
+        <a href="/admin/students" class="btn btn-outline">← Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}

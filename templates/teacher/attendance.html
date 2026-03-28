@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Mark Attendance — Smart School Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header fade-up">
+  <h1>✅ Mark Attendance</h1>
+  <p>Mark daily attendance for all students.</p>
+</div>
+
+<div class="card fade-up">
+  <div class="card-title">📅 Attendance Sheet</div>
+
+  <form method="POST" action="/teacher/attendance">
+
+    <div class="form-group" style="max-width:200px;">
+      <label>Select Date *</label>
+      <input type="date" name="date" value="{{ today }}" required/>
+    </div>
+
+    <div class="table-wrap" style="margin:16px 0;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student Name</th>
+            <th>Roll No</th>
+            <th>Class</th>
+            <th style="text-align:center;">Present</th>
+            <th style="text-align:center;">Absent</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <td style="color:var(--muted);">{{ loop.index }}</td>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:30px; height:30px; border-radius:50%;
+                            background:linear-gradient(135deg,#4f9cf9,#7c3aed);
+                            display:flex; align-items:center; justify-content:center;
+                            font-family:'Syne',sans-serif; font-weight:700; font-size:0.78rem;">
+                  {{ s.user.name[0].upper() }}
+                </div>
+                {{ s.user.name }}
+              </div>
+            </td>
+            <td>{{ s.roll_no }}</td>
+            <td>Class {{ s.class_name }} — {{ s.section }}</td>
+            <td style="text-align:center;">
+              <input type="radio" name="status_{{ s.id }}"
+                     value="present" checked
+                     style="accent-color:#3fb950; width:18px; height:18px; cursor:pointer;"/>
+            </td>
+            <td style="text-align:center;">
+              <input type="radio" name="status_{{ s.id }}"
+                     value="absent"
+                     style="accent-color:#f85149; width:18px; height:18px; cursor:pointer;"/>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mark all buttons -->
+    <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap;">
+      <button type="button" onclick="markAll('present')"
+              class="btn btn-success" style="font-size:0.8rem;">
+        ✅ Mark All Present
+      </button>
+      <button type="button" onclick="markAll('absent')"
+              class="btn btn-danger" style="font-size:0.8rem;">
+        ❌ Mark All Absent
+      </button>
+    </div>
+
+    <div style="display:flex; gap:12px;">
+      <button type="submit" class="btn btn-primary">💾 Save Attendance</button>
+      <a href="/teacher/dashboard" class="btn btn-outline">← Cancel</a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function markAll(status) {
+    document.querySelectorAll(`input[value="${status}"]`).forEach(r => r.checked = true);
+  }
+</script>
+{% endblock %}
